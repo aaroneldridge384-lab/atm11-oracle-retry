@@ -37,6 +37,16 @@ jobs:
           OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
           OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
         run: |
+          clean() {
+            local v="$1"
+            v="$(printf '%s' "$v" | tr -d '[:space:]')"
+            case "$v" in *=*) v="${v#*=}";; esac
+            v="${v#\"}"; v="${v%\"}"; v="${v#\'}"; v="${v%\'}"
+            printf '%s' "$v"
+          }
+          OCI_USER_OCID="$(clean "$OCI_USER_OCID")"
+          OCI_TENANCY_OCID="$(clean "$OCI_TENANCY_OCID")"
+          OCI_FINGERPRINT="$(clean "$OCI_FINGERPRINT")"
           mkdir -p ~/.oci
           printf '%s\n' "$OCI_PRIVATE_KEY" > ~/.oci/oci_api_key.pem
           chmod 600 ~/.oci/oci_api_key.pem
