@@ -1,0 +1,75 @@
+name: Oracle capacity retry
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: oracle-capacity-retry
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out retry script
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install OCI CLI
+        run: pip install --quiet oci-cli
+
+      - name: Configure OCI CLI from secrets
+        env:
+          OCI_USER_OCID: ${{ secrets.OCI_USER_OCID }}
+          OCI_TENANCY_OCID: ${{ secrets.OCI_TENANCY_OCID }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.oci
+          printf '%s\n' "$OCI_PRIVATE_KEY" > ~/.oci/oci_api_key.pem
+          chmod 600 ~/.oci/oci_api_key.pem
+          cat > ~/.oci/config <<EOF
+          [DEFAULT]
+          user=$OCI_USER_OCID
+          fingerprint=$OCI_FINGERPRINT
+          tenancy=$OCI_TENANCY_OCID
+          region=us-ashburn-1
+          key_file=$HOME/.oci/oci_api_key.pem
+          EOF
+          chmod 600 ~/.oci/config
+          echo "OCI_CLI_SUPPRESS_FILE_PERMISSIONS_WARNING=True" >> "$GITHUB_ENV"
+
+      - name: Try for A1 capacity
+        id: retry
+        env:
+          OCI_TENANCY_OCID: ${{ secrets.OCI_TENANCY_OCID }}
+          SSH_PUBLIC_KEY: ${{ secrets.SSH_PUBLIC_KEY }}
+          MAX_RUNTIME_SECONDS: "600"
+        run: bash retry.sh
+
+      - name: Open an issue with the IP on success
+        if: steps.retry.outputs.success == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLIC_IP: ${{ steps.retry.outputs.public_ip }}
+        run: |
+          gh issue create \
+            --title "atm11-server is up: $PUBLIC_IP" \
+            --body "Oracle gave us the instance.
+
+          - Public IP: \`$PUBLIC_IP\`
+          - Minecraft address: \`$PUBLIC_IP:25565\`
+          - SSH from Cloud Shell: \`ssh -i ~/atm11_key ubuntu@$PUBLIC_IP\`
+
+          Next: disable this workflow (Actions > Oracle capacity retry > ... > Disable workflow), delete the OCI API key in Oracle if you want, then tell Sly the IP so he can set up Java 25 + ATM11."
