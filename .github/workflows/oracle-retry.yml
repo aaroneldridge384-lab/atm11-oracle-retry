@@ -8,6 +8,7 @@ on:
 permissions:
   contents: read
   issues: write
+  actions: write
 
 concurrency:
   group: oracle-capacity-retry
@@ -72,4 +73,10 @@ jobs:
           - Minecraft address: \`$PUBLIC_IP:25565\`
           - SSH from Cloud Shell: \`ssh -i ~/atm11_key ubuntu@$PUBLIC_IP\`
 
-          Next: disable this workflow (Actions > Oracle capacity retry > ... > Disable workflow), delete the OCI API key in Oracle if you want, then tell Sly the IP so he can set up Java 25 + ATM11."
+          This workflow has disabled itself. Optionally delete the OCI API key in Oracle and the repo secrets, then tell Sly the IP so he can set up Java 25 + ATM11."
+
+      - name: Disable this workflow now that the server exists
+        if: always() && steps.retry.outputs.success == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow disable oracle-retry.yml
