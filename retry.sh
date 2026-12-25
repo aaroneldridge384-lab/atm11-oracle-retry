@@ -194,11 +194,10 @@ while [ "$SECONDS" -lt "$DEADLINE" ]; do
       echo "$OUT"
       exit 1
     fi
-    sleep 5
   done
   if [ "$SECONDS" -lt "$DEADLINE" ]; then
-    echo "All ADs full. Waiting 30s before next rotation..."
-    sleep 30
+    echo "All ADs full. Waiting 5s before next rotation..."
+    sleep 5
   fi
 done
 
