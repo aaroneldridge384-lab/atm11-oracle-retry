@@ -73,15 +73,19 @@ if [ -n "$EXISTING" ] && [ "$EXISTING" != "null" ]; then
 fi
 
 # --- Availability domains ---------------------------------------------------
-mapfile -t ADS < <($OCI iam availability-domain list --compartment-id "$C" \
-  --query 'data[].name' --raw-output 2>/dev/null | \
-  python3 -c 'import json,sys
+AD_JSON=$($OCI iam availability-domain list --compartment-id "$C" \
+  --query 'data[].name' --raw-output 2>/tmp/ad_err.txt)
+mapfile -t ADS < <(printf '%s' "$AD_JSON" | python3 -c 'import json,sys
 try:
     [print(x) for x in json.load(sys.stdin)]
 except Exception:
     pass')
 if [ "${#ADS[@]}" -eq 0 ]; then
-  echo "ERROR: no availability domains returned. Check OCI secrets/region."
+  echo "ERROR: no availability domains returned. OCI said (sanitized):"
+  sed -E 's/ocid1\.[A-Za-z0-9._-]+/[ocid]/g; s/([0-9a-f]{2}:){10,}[0-9a-f]{2}/[fingerprint]/g' /tmp/ad_err.txt | head -20
+  echo "Usual causes: OCI_USER_OCID / OCI_FINGERPRINT / OCI_PRIVATE_KEY do not"
+  echo "match the API key added in Oracle, the private key lost its line"
+  echo "breaks when pasted, or the key was downloaded but never Added."
   exit 1
 fi
 echo "Availability domains: ${ADS[*]}"
