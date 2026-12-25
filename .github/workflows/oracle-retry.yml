@@ -17,7 +17,7 @@ concurrency:
 jobs:
   retry:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 355
     steps:
       - name: Check out retry script
         uses: actions/checkout@v4
@@ -66,7 +66,7 @@ jobs:
         env:
           OCI_TENANCY_OCID: ${{ secrets.OCI_TENANCY_OCID }}
           SSH_PUBLIC_KEY: ${{ secrets.SSH_PUBLIC_KEY }}
-          MAX_RUNTIME_SECONDS: "600"
+          MAX_RUNTIME_SECONDS: "19800"
         run: bash retry.sh
 
       - name: Open an issue with the IP on success
