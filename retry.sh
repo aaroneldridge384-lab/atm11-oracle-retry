@@ -23,6 +23,9 @@ echo "Region: $REGION | VM.Standard.A1.Flex 2 OCPU / 12 GB | Ubuntu 24.04 ARM"
 echo "Run budget: ${MAX_RUNTIME_SECONDS}s"
 
 C="${OCI_TENANCY_OCID:-}"
+C="$(printf '%s' "$C" | tr -d '[:space:]')"
+case "$C" in *=*) C="${C#*=}";; esac
+C="${C#\"}"; C="${C%\"}"; C="${C#\'}"; C="${C%\'}"
 if [ -z "$C" ]; then
   echo "ERROR: OCI_TENANCY_OCID secret is not set."
   exit 1
